@@ -111,6 +111,20 @@ LAN helpers:
 - `GET /api/v1/info` is unauthenticated and returns the server name, version and registration flag (used by the GUI "Test connection" button).
 - Server options: `--name "Home NAS"`, `--discovery-port 8788`, `--no-discovery`.
 
+USB-only phone testing, without opening any firewall port:
+
+```powershell
+# Server can stay on 127.0.0.1:8787
+.\deploy\adb-reverse.ps1
+
+# In the Android app use:
+# http://127.0.0.1:8787
+```
+
+`adb reverse` requires USB debugging and an authorized device. It forwards the phone's localhost port to the PC's localhost port over USB. Re-run the script after reconnecting the phone.
+
+For wireless access without opening inbound ports, use a private tunnel such as Tailscale Serve (or another VPN/tunnel that initiates outbound connections).
+
 ### 2. Client
 
 Build the CLI and server:
