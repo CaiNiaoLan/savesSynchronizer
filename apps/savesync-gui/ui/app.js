@@ -12,6 +12,10 @@ const dirPickerState = {
   current: "",
   parent: null,
   target: null,
+  mode: "folder",
+  directories: [],
+  files: [],
+  selectedFile: null,
   token: 0,
 };
 
@@ -102,10 +106,10 @@ function showView(view) {
   $$(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === view));
   $$(".view").forEach((el) => el.classList.toggle("hidden", el.id !== `view-${view}`));
   const titles = {
-    dashboard: ["Dashboard", "Scan, back up and restore game saves."],
+    dashboard: ["Overview", "Connection, quick actions and sync status."],
     games: ["Games", "Inspect save paths and add custom games."],
     history: ["History", "Preview, diff and restore historical snapshots."],
-    settings: ["Settings", "Connection, manifest and roots."],
+    settings: ["Settings", "Connection, sync behavior, storage and session."],
   };
   const [title, sub] = titles[view] || ["SaveSync", ""];
   $("#page-title").textContent = t(title);
@@ -131,9 +135,61 @@ async function loadStatus() {
   }
 }
 
+function renderNextStep() {
+  const status = state.status;
+  if (!status) return;
+  const title = $("#next-step-title");
+  const text = $("#next-step-text");
+  const actions = $("#next-step-actions");
+  let next;
+  if (!status.configured || !status.has_crypto) {
+    next = {
+      title: "Connect this device",
+      text: "Add the server URL, your account and a sync passphrase. Use Init account only for the first device.",
+      actions: [{ label: "Open connection", action: "open-settings", primary: true }],
+    };
+  } else if (!status.logged_in) {
+    next = {
+      title: "Sign in",
+      text: "This device has encryption keys, but it is not signed in to the server.",
+      actions: [{ label: "Open connection", action: "open-settings", primary: true }],
+    };
+  } else if (!status.unlocked) {
+    next = {
+      title: "Unlock SaveSync",
+      text: "Enter the sync passphrase to decrypt local state. It is not your account password.",
+      actions: [{ label: "Unlock", action: "open-settings", primary: true }],
+    };
+  } else if (!status.manifest_present) {
+    next = {
+      title: "Download the game manifest",
+      text: "The manifest provides save paths for thousands of games.",
+      actions: [{ label: "Update manifest", action: "manifest-update", primary: true }],
+    };
+  } else {
+    next = {
+      title: "Ready to sync",
+      text: "Scan for installed games, then back up or sync. History stays available for restore.",
+      actions: [
+        { label: "Scan games", action: "scan" },
+        { label: "Sync all", action: "sync-all", primary: true },
+      ],
+    };
+  }
+  title.textContent = t(next.title);
+  text.textContent = t(next.text);
+  actions.innerHTML = next.actions
+    .map(
+      (item) =>
+        `<button class="btn ${item.primary ? "primary" : ""}" data-action="${esc(item.action)}">${esc(t(item.label))}</button>`
+    )
+    .join("");
+}
+
 function renderStatus() {
   const status = state.status;
   if (!status) return;
+  renderNextStep();
   const server = $("#stat-server");
   server.textContent = status.server || "not configured";
   server.className = `card-value ${status.configured ? "ok" : "warn"}`;
@@ -202,7 +258,7 @@ function gameRows(games, withStore = true) {
 }
 
 function renderGames() {
-  $("#games-body").innerHTML = gameRows(state.games, true);
+  if ($("#games-body")) $("#games-body").innerHTML = gameRows(state.games, true);
   $("#games-body-2").innerHTML = gameRows(state.games, false);
   renderHistoryGameOptions();
   translateDom();
@@ -679,15 +735,45 @@ async function logout() {
   await loadStatus();
 }
 
-async function openDirectoryPicker(target) {
+async function openDirectoryPicker(target, mode = "folder") {
   if (!invoke) {
     toast("Folder browsing is only available in the desktop/mobile app.", "error");
     return;
   }
   dirPickerState.target = target;
+  dirPickerState.mode = target === "root" ? "folder" : mode;
+  dirPickerState.selectedFile = null;
   $("#dir-picker").classList.remove("hidden");
+  updateDirectoryPickerChrome();
   const suggested = target === "root" ? $("#root-path").value.trim() : "";
   await loadDirectory(suggested || null, Boolean(suggested));
+}
+
+function updateDirectoryPickerChrome() {
+  const fileMode = dirPickerState.mode === "file";
+  const rootTarget = dirPickerState.target === "root";
+  $("#dir-picker-title").textContent = t(fileMode ? "Choose save file" : "Choose folder");
+  $("#dir-picker-sub").textContent = t(
+    fileMode ? "Select one save file, or navigate to another folder." : "Select a save folder."
+  );
+  $("#dir-mode-switch").classList.toggle("hidden", rootTarget);
+  $$('[data-action="dir-mode"]').forEach((button) => {
+    button.classList.toggle("active", button.dataset.mode === dirPickerState.mode);
+  });
+  const choose = $("#dir-choose-button");
+  choose.textContent = t(fileMode ? "Use this file" : "Use this folder");
+  choose.disabled = fileMode && !dirPickerState.selectedFile;
+  const systemButton = $('[data-action="dir-system"]');
+  if (systemButton) {
+    systemButton.classList.toggle(
+      "hidden",
+      /Android/i.test(navigator.userAgent) && !fileMode
+    );
+  }
+  const selected = $("#dir-selected");
+  selected.textContent = dirPickerState.selectedFile
+    ? `${t("Selected file")}: ${dirPickerState.selectedFile.path}`
+    : "";
 }
 
 async function loadDirectory(path, fallbackToHome = false) {
@@ -703,27 +789,16 @@ async function loadDirectory(path, fallbackToHome = false) {
     if (token !== dirPickerState.token) return;
     dirPickerState.current = data.current;
     dirPickerState.parent = data.parent;
+    dirPickerState.directories = data.directories || [];
+    dirPickerState.files = data.files || [];
+    dirPickerState.selectedFile = null;
     $("#dir-current").textContent = data.current;
     const pathInput = $("#dir-path-input");
     if (pathInput) pathInput.value = data.current;
     const up = $('[data-action="dir-up"]');
     if (up) up.disabled = !data.parent;
-    list.replaceChildren();
-    if (!data.directories.length) {
-      const empty = document.createElement("div");
-      empty.className = "muted small";
-      empty.textContent = t("No subfolders.");
-      list.append(empty);
-    }
-    for (const directory of data.directories) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "btn dir-item";
-      button.textContent = directory.name;
-      button.title = directory.path;
-      button.addEventListener("click", () => loadDirectory(directory.path));
-      list.append(button);
-    }
+    renderDirectoryList();
+    updateDirectoryPickerChrome();
   } catch (error) {
     if (fallbackToHome) {
       return loadDirectory(null, false);
@@ -738,14 +813,70 @@ async function loadDirectory(path, fallbackToHome = false) {
   }
 }
 
-function closeDirectoryPicker() {
-  dirPickerState.token += 1;
-  dirPickerState.target = null;
-  $("#dir-picker").classList.add("hidden");
+function renderDirectoryList() {
+  const list = $("#dir-list");
+  list.replaceChildren();
+  const entries = [...dirPickerState.directories];
+  if (dirPickerState.mode === "file") entries.push(...dirPickerState.files);
+  if (!entries.length) {
+    const empty = document.createElement("div");
+    empty.className = "muted small";
+    empty.textContent = t("This folder is empty.");
+    list.append(empty);
+    return;
+  }
+  for (const directory of dirPickerState.directories) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn dir-item";
+    button.textContent = directory.name;
+    button.title = directory.path;
+    button.addEventListener("click", () => loadDirectory(directory.path));
+    list.append(button);
+  }
+  if (dirPickerState.mode !== "file") return;
+  if (!dirPickerState.files.length) {
+    const empty = document.createElement("div");
+    empty.className = "muted small";
+    empty.textContent = t("No files in this folder.");
+    list.append(empty);
+    return;
+  }
+  for (const file of dirPickerState.files) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `btn dir-item file-item${
+      dirPickerState.selectedFile?.path === file.path ? " selected" : ""
+    }`;
+    const name = document.createElement("span");
+    name.textContent = file.name;
+    const meta = document.createElement("span");
+    meta.className = "dir-meta";
+    meta.textContent = fmtBytes(file.size);
+    button.append(name, meta);
+    button.title = file.path;
+    button.addEventListener("click", () => {
+      dirPickerState.selectedFile = file;
+      renderDirectoryList();
+      updateDirectoryPickerChrome();
+    });
+    button.addEventListener("dblclick", () => {
+      dirPickerState.selectedFile = file;
+      chooseDirectory();
+    });
+    list.append(button);
+  }
 }
 
-function chooseDirectory() {
-  const path = dirPickerState.current;
+function setDirectoryMode(mode) {
+  if (dirPickerState.target === "root" && mode !== "folder") return;
+  dirPickerState.mode = mode;
+  dirPickerState.selectedFile = null;
+  renderDirectoryList();
+  updateDirectoryPickerChrome();
+}
+
+function applyPickedPath(path) {
   if (!path) return;
   if (dirPickerState.target === "custom") {
     const field = $("#custom-paths");
@@ -757,6 +888,37 @@ function chooseDirectory() {
   }
   toast(`Selected ${path}.`, "ok");
   closeDirectoryPicker();
+}
+
+function chooseDirectory() {
+  if (dirPickerState.mode === "file") {
+    if (!dirPickerState.selectedFile) {
+      toast("Select a file first.", "error");
+      return;
+    }
+    applyPickedPath(dirPickerState.selectedFile.path);
+    return;
+  }
+  applyPickedPath(dirPickerState.current);
+}
+
+async function chooseSystemPath() {
+  try {
+    const path = await invoke("pick_system_path", {
+      directory: dirPickerState.mode === "folder",
+    });
+    if (!path) return;
+    applyPickedPath(path);
+  } catch (error) {
+    toast(String(error), "error");
+  }
+}
+
+function closeDirectoryPicker() {
+  dirPickerState.token += 1;
+  dirPickerState.target = null;
+  dirPickerState.selectedFile = null;
+  $("#dir-picker").classList.add("hidden");
 }
 
 async function updateManifest() {
@@ -854,6 +1016,20 @@ async function useServer(url) {
   await testConnection().catch(() => {});
 }
 
+function openSettings() {
+  showView("settings");
+  const connection = $("#view-settings details");
+  if (connection) connection.open = true;
+  $("#server-url")?.focus();
+}
+
+function togglePassphrase(button) {
+  const input = $("#passphrase");
+  const visible = input.type === "text";
+  input.type = visible ? "password" : "text";
+  button.textContent = t(visible ? "Show" : "Hide");
+}
+
 function handleAction(action, button) {
   const game = button.dataset.game;
   const snapshot = button.dataset.snapshot;
@@ -894,13 +1070,19 @@ function handleAction(action, button) {
     case "add-custom":
       return addCustomGame();
     case "browse-custom":
-      return openDirectoryPicker("custom");
+      return openDirectoryPicker("custom", "folder");
+    case "browse-custom-file":
+      return openDirectoryPicker("custom", "file");
     case "browse-root":
-      return openDirectoryPicker("root");
+      return openDirectoryPicker("root", "folder");
     case "dir-up":
       return dirPickerState.parent ? loadDirectory(dirPickerState.parent) : undefined;
     case "dir-go":
       return loadDirectory($("#dir-path-input").value.trim() || null);
+    case "dir-mode":
+      return setDirectoryMode(button.dataset.mode);
+    case "dir-system":
+      return chooseSystemPath();
     case "dir-choose":
       return chooseDirectory();
     case "close-dir-picker":
@@ -929,6 +1111,10 @@ function handleAction(action, button) {
       return discoverServers();
     case "use-server":
       return useServer(button.dataset.url);
+    case "open-settings":
+      return openSettings();
+    case "toggle-passphrase":
+      return togglePassphrase(button);
     default:
       return undefined;
   }
@@ -942,6 +1128,8 @@ function wire() {
     const button = event.target.closest("[data-action]");
     if (!button) return;
     event.preventDefault();
+    const menu = button.closest(".tools-menu");
+    if (menu) menu.removeAttribute("open");
     Promise.resolve(handleAction(button.dataset.action, button)).catch(() => {});
   });
   $("#game-search").addEventListener("input", renderGames);

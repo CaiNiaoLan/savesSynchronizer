@@ -2,6 +2,9 @@
   const zh = {
     "encrypted save sync": "端到端加密存档同步",
     "Dashboard": "总览",
+    "Overview": "总览",
+    "Connection, quick actions and sync status.": "连接、快捷操作和同步状态。",
+    "Connection, sync behavior, storage and session.": "连接、同步行为、存储和会话。",
     "Games": "游戏",
     "History": "历史",
     "Settings": "设置",
@@ -231,6 +234,59 @@
     "Loading…": "加载中…",
     "No subfolders.": "没有子文件夹。",
     "Go": "前往",
+    "Next step": "下一步",
+    "Connect this device": "连接此设备",
+    "Add the server URL, your account and a sync passphrase. Use Init account only for the first device.":
+      "填写服务器地址、账号和同步口令。只有第一台设备使用“初始化账号”。",
+    "Open connection": "打开连接设置",
+    "Sign in": "登录",
+    "This device has encryption keys, but it is not signed in to the server.":
+      "此设备已有加密密钥，但尚未登录服务器。",
+    "Unlock SaveSync": "解锁 SaveSync",
+    "Enter the sync passphrase to decrypt local state. It is not your account password.":
+      "输入同步口令以解密本地状态。它不是账号密码。",
+    "Download the game manifest": "下载游戏清单",
+    "The manifest provides save paths for thousands of games.":
+      "清单提供数千款游戏的存档路径。",
+    "Ready to sync": "可以同步了",
+    "Scan for installed games, then back up or sync. History stays available for restore.":
+      "扫描已安装游戏，然后备份或同步。历史版本可随时还原。",
+    "Scan games": "扫描游戏",
+    "Find local saves": "查找本地存档",
+    "Back up and pull changes": "上传并拉取变更",
+    "Find a nearby server": "查找附近服务器",
+    "Refresh the game database": "刷新游戏数据库",
+    "Quick actions": "快捷操作",
+    "The common tasks, without the clutter.": "常用操作集中在这里。",
+    "How sync works": "同步是如何工作的",
+    "A quick mental model.": "一个简单的理解方式。",
+    "Backup": "备份",
+    "Sync": "同步",
+    "History": "历史",
+    "Your": "你的",
+    "encrypts saves on this device. The server cannot read it or recover it.":
+      "在本机加密存档。服务器无法读取，也无法找回。",
+    "Tools": "工具",
+    "Open settings": "打开设置",
+    "Show": "显示",
+    "Hide": "隐藏",
+    "Sync passphrase": "同步口令",
+    "This is not your account password.": "这不是账号密码。",
+    "Use the same phrase on every device; the server cannot recover it.":
+      "所有设备必须使用相同口令；服务器无法找回。",
+    "Choose save file": "选择存档文件",
+    "Choose file…": "选择文件…",
+    "Use this file": "使用此文件",
+    "System picker": "系统选择器",
+    "Selected file": "已选文件",
+    "This folder is empty.": "此文件夹为空。",
+    "No files in this folder.": "此文件夹没有文件。",
+    "Select a file first.": "请先选择一个文件。",
+    "Folders": "文件夹",
+    "Files": "文件",
+    "Save folders or files (one per line, absolute or": "存档文件夹或文件（每行一个，绝对路径或",
+    "A path may point to a folder or a single save file. Add one path per line.":
+      "路径可以是文件夹，也可以是单个存档文件。每行添加一个。",
   };
 
   const dictionaries = { en: {}, "zh-CN": zh };
