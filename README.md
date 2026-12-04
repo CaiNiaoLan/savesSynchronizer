@@ -25,7 +25,8 @@ SaveSync is built around the [Ludusavi Manifest](https://github.com/mtkennerly/l
 - **Version history** — list snapshots, inspect versions, diff files, restore by snapshot ID, move the remote head back to an old version, pin snapshots, and prune old history.
 - **Safe restore** — file-level preview (`create` / `overwrite` / `unchanged`), confirmation, automatic local backup, and a local-change warning.
 - **Conflict handling** — `keep-both` (default), `newest`, `local`, `remote`.
-- **Custom games and per-game paths** — add games missing from the manifest, add/replace paths, exclude bad built-in paths, configure process guard and portability per game.
+- **Custom games and per-game paths** — add games missing from the manifest, pick save folders or single files with the built-in browser or the system file picker, add/replace paths, exclude bad built-in paths, configure process guard and portability per game.
+- **Clearer mobile flow** — an overview with the next required step, grouped quick actions, collapsible settings sections, and a compact card layout for game actions.
 - **Chunked streaming** — files above a configurable threshold are split into independently encrypted chunks, enabling block-level dedup and bounded memory use.
 - **CLI + Tauri GUI** — both use the same core engine and the same config/data files. The GUI includes a tray icon, per-game policy editing, conflict branch adoption, and auto-sync after a monitored game exits.
 - **Languages** — the GUI ships with English and 简体中文; the language selector is in the sidebar.
@@ -205,7 +206,7 @@ dist/SaveSync-android-arm64-test.apk
 - signed with the Android **debug** certificate
 - cleartext HTTP enabled for LAN testing
 - package id: `dev.savesync.gui`
-- SHA-256: `0AED5CD85B9E8CCC5FC6F53E09119056C1C6F36F27811F6DC288CFFC2927E28C`
+- SHA-256: `B7C5528C1080F09E8CEF9DC65970922010394A0A28704DB9801717F64842564D`
 
 Install:
 
