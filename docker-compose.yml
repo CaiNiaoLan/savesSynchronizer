@@ -1,0 +1,39 @@
+services:
+  savesync:
+    build: .
+    image: savesync-server:latest
+    restart: unless-stopped
+    init: true
+    ports:
+      - "8787:8787"
+      # LAN discovery (UDP broadcast). Docker bridge networks may not forward
+      # broadcast reliably; use the printed LAN URL or host networking if needed.
+      - "8788:8788/udp"
+    volumes:
+      - savesync-data:/data
+    environment:
+      RUST_LOG: savesync_server=info,tower_http=info
+      # Optional browser admin UI at /admin. Empty disables it.
+      SAVESYNC_ADMIN_TOKEN: ${SAVESYNC_ADMIN_TOKEN:-}
+    # To allow anyone to register after the first user, uncomment:
+    # command: ["--allow-registration", "serve"]
+
+  # Optional TLS reverse proxy. Copy deploy/Caddyfile.example to deploy/Caddyfile,
+  # replace the hostname, then uncomment this service.
+  # caddy:
+  #   image: caddy:2
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy-data:/data
+  #     - caddy-config:/config
+  #   depends_on:
+  #     - savesync
+
+volumes:
+  savesync-data:
+  # caddy-data:
+  # caddy-config:
