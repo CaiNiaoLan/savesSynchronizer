@@ -510,6 +510,7 @@ const MANIFEST_MIRROR_URL: &str =
 pub struct DirectoryEntry {
     pub name: String,
     pub path: String,
+    pub size: u64,
 }
 
 #[derive(Serialize)]
@@ -517,6 +518,7 @@ pub struct DirectoryListing {
     pub current: String,
     pub parent: Option<String>,
     pub directories: Vec<DirectoryEntry>,
+    pub files: Vec<DirectoryEntry>,
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -532,33 +534,124 @@ pub async fn list_directories(path: Option<String>) -> Result<DirectoryListing, 
         }
         let parent = current.parent().map(|value| value.to_path_buf());
         let mut directories = Vec::new();
+        let mut files = Vec::new();
         let entries =
             std::fs::read_dir(&current).map_err(|error| format!("cannot list directories: {error}"))?;
-        for entry in entries.flatten() {
+        for entry in entries.flatten().take(4000) {
             let entry_path = entry.path();
-            let is_dir = std::fs::metadata(&entry_path)
-                .map(|metadata| metadata.is_dir())
-                .unwrap_or(false);
-            if !is_dir {
+            let Ok(metadata) = std::fs::metadata(&entry_path) else {
                 continue;
-            }
+            };
             let name = entry.file_name().to_string_lossy().to_string();
-            directories.push(DirectoryEntry {
-                name,
-                path: entry_path.to_string_lossy().to_string(),
-            });
+            if metadata.is_dir() {
+                directories.push(DirectoryEntry {
+                    name,
+                    path: entry_path.to_string_lossy().to_string(),
+                    size: 0,
+                });
+            } else if metadata.is_file() {
+                files.push(DirectoryEntry {
+                    name,
+                    path: entry_path.to_string_lossy().to_string(),
+                    size: metadata.len(),
+                });
+            }
         }
         directories.sort_by_key(|entry| entry.name.to_lowercase());
+        files.sort_by_key(|entry| entry.name.to_lowercase());
         Ok(DirectoryListing {
             current: current.to_string_lossy().to_string(),
             parent: parent
                 .filter(|value| value != &current)
                 .map(|value| value.to_string_lossy().to_string()),
             directories,
+            files,
         })
     })
     .await
     .map_err(err)?
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn pick_system_path(
+    app: AppHandle,
+    directory: bool,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = if directory {
+        #[cfg(desktop)]
+        {
+            app.dialog().file().blocking_pick_folder()
+        }
+        #[cfg(not(desktop))]
+        {
+            return Err(
+                "System folder picker is not available on this platform; use the built-in picker."
+                    .to_string(),
+            );
+        }
+    } else {
+        app.dialog().file().blocking_pick_file()
+    };
+    Ok(picked.map(|path| normalize_picked_path(&path.to_string())))
+}
+
+fn normalize_picked_path(raw: &str) -> String {
+    if let Some(path) = content_uri_to_path(raw) {
+        return path;
+    }
+    if let Some(path) = raw.strip_prefix("file://") {
+        return percent_decode(path);
+    }
+    raw.to_string()
+}
+
+fn content_uri_to_path(raw: &str) -> Option<String> {
+    let rest = raw.strip_prefix("content://")?;
+    let (_, document) = rest.split_once('/')?;
+    let document = document
+        .strip_prefix("tree/")
+        .or_else(|| document.strip_prefix("document/"))
+        .unwrap_or(document);
+    let decoded = percent_decode(document);
+    if let Some(path) = decoded.strip_prefix("primary:") {
+        return Some(format!("/storage/emulated/0/{path}"));
+    }
+    if let Some(path) = decoded.strip_prefix("home:") {
+        return Some(format!("/storage/emulated/0/Documents/{path}"));
+    }
+    if let Some(path) = decoded.strip_prefix("raw:") {
+        return Some(path.to_string());
+    }
+    if let Some((volume, path)) = decoded.split_once(':') {
+        if volume.len() >= 4
+            && volume
+                .chars()
+                .all(|ch| ch.is_ascii_hexdigit() || ch == '-')
+        {
+            return Some(format!("/storage/{volume}/{path}"));
+        }
+    }
+    None
+}
+
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut output = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' && index + 2 < bytes.len() {
+            let hex = &value[index + 1..index + 3];
+            if let Ok(byte) = u8::from_str_radix(hex, 16) {
+                output.push(byte);
+                index += 3;
+                continue;
+            }
+        }
+        output.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&output).to_string()
 }
 
 fn default_directory() -> String {

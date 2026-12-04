@@ -31,6 +31,7 @@ pub fn run() {
     enable_dpi_awareness();
 
     let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             #[cfg(mobile)]
             {
@@ -70,6 +71,7 @@ pub fn run() {
             commands::logout,
             commands::manifest_update,
             commands::list_directories,
+            commands::pick_system_path,
             commands::list_roots,
             commands::add_root,
             commands::remove_root,
