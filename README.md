@@ -191,7 +191,7 @@ dist/SaveSync-android-arm64-test.apk
 - signed with the Android **debug** certificate
 - cleartext HTTP enabled for LAN testing
 - package id: `dev.savesync.gui`
-- SHA-256: `FB78B5E0A02A6204E59206E43ACB534A2AF2A838F43B924186C92E567CBD4192`
+- SHA-256: `0AED5CD85B9E8CCC5FC6F53E09119056C1C6F36F27811F6DC288CFFC2927E28C`
 
 Install:
 
