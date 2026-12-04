@@ -132,7 +132,11 @@ pub fn scan_lan(timeout: Duration, discovery_port: u16) -> Result<LanScanResult>
         .map(|server| (server.address.clone(), server.port))
         .collect();
 
-    let targets = scan_targets(active);
+    let targets = if servers.is_empty() {
+        scan_targets(active)
+    } else {
+        Vec::new()
+    };
     if !targets.is_empty() {
         let client = reqwest::blocking::Client::builder()
             .timeout(Duration::from_millis(350))
@@ -140,7 +144,7 @@ pub fn scan_lan(timeout: Duration, discovery_port: u16) -> Result<LanScanResult>
             .map_err(Error::Http)?;
         let next = AtomicUsize::new(0);
         let discovered = Mutex::new(Vec::new());
-        let workers = targets.len().min(48);
+        let workers = targets.len().min(64);
         std::thread::scope(|scope| {
             for _ in 0..workers {
                 let client = client.clone();
@@ -224,19 +228,61 @@ fn prefer_reachable_addresses(
     servers
 }
 
-fn scan_targets(local: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {
-    let local = local.or_else(|| {
-        lan_ipv4_addresses()
-            .into_iter()
-            .find(|ip| !ip.is_link_local())
-    });
-    let Some(local) = local else {
-        return Vec::new();
-    };
-    let network = u32::from(local) & 0xFFFF_FF00;
-    (1..=254)
-        .map(|host| Ipv4Addr::from(network | host))
-        .collect()
+fn scan_targets(active: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {
+    let mut networks: Vec<(u8, u32)> = Vec::new();
+    if let Some(active) = active {
+        networks.push((0, u32::from(active) & 0xFFFF_FF00));
+    }
+    if let Ok(interfaces) = if_addrs::get_if_addrs() {
+        for interface in interfaces {
+            let if_addrs::IfAddr::V4(v4) = interface.addr else {
+                continue;
+            };
+            if v4.ip.is_loopback() || v4.ip.is_unspecified() || v4.ip.is_link_local() {
+                continue;
+            }
+            if is_virtual_interface(&interface.name) {
+                continue;
+            }
+            networks.push((1, u32::from(v4.ip) & 0xFFFF_FF00));
+        }
+    }
+    if networks.is_empty() {
+        for ip in lan_ipv4_addresses() {
+            if !ip.is_link_local() {
+                networks.push((1, u32::from(ip) & 0xFFFF_FF00));
+            }
+        }
+    }
+    let mut seen = BTreeSet::new();
+    let mut targets = Vec::new();
+    for (_, network) in networks
+        .into_iter()
+        .filter(|(_, network)| seen.insert(*network))
+        .take(4)
+    {
+        targets.extend((1..=254).map(|host| Ipv4Addr::from(network | host)));
+    }
+    targets
+}
+
+fn is_virtual_interface(name: &str) -> bool {
+    let name = name.to_lowercase();
+    [
+        "vethernet",
+        "virtualbox",
+        "vmware",
+        "hyper-v",
+        "wsl",
+        "docker",
+        "loopback",
+        "tun",
+        "tap",
+        "tailscale",
+        "zerotier",
+    ]
+    .iter()
+    .any(|marker| name.contains(marker))
 }
 
 fn active_ipv4() -> Option<Ipv4Addr> {
