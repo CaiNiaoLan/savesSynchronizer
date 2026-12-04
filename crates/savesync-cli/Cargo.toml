@@ -1,0 +1,20 @@
+[package]
+name = "savesync-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "savesync"
+path = "src/main.rs"
+
+[dependencies]
+savesync-core = { path = "../savesync-core" }
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+rpassword.workspace = true
+reqwest.workspace = true
