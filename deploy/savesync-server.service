@@ -1,0 +1,19 @@
+[Unit]
+Description=SaveSync self-hosted server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=savesync
+Group=savesync
+WorkingDirectory=/var/lib/savesync
+EnvironmentFile=-/etc/savesync/server.env
+ExecStart=/opt/savesync/savesync-server --bind 0.0.0.0:8787 --data /var/lib/savesync --admin-token ${SAVESYNC_ADMIN_TOKEN} serve
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
