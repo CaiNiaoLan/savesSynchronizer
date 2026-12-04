@@ -235,9 +235,10 @@ Android notes:
 
 - The app's config/state lives in app-private storage; saves are read/written in shared storage.
 - Android UI is responsive for phones/tablets/landscape, with bottom navigation and window-inset padding for notches, waterdrop cutouts, status/navigation bars and the keyboard.
-- **Scan LAN** uses UDP 8788 and also probes TCP 8787 on the active /24, because some Android/Wi-Fi networks drop UDP broadcast.
+- **Scan LAN** uses UDP 8788 and also probes TCP 8787 on local /24 subnets, because some Android/Wi-Fi networks drop UDP broadcast.
 - This APK is **not Play Store compliant** because it requests `MANAGE_EXTERNAL_STORAGE`. It is for personal sideloading/testing only.
 - Scoped storage can still hide some `Android/data` folders on newer Android versions; grant All files access or use a custom root.
+- The system picker fallback is available for **single files** on Android. Folder selection uses the built-in picker because Android SAF folder URIs are not ordinary filesystem paths.
 - Debug signing means future upgrades must use the same signing key; uninstall if the signature differs.
 
 Build prerequisites and command:
