@@ -287,6 +287,90 @@
     "Save folders or files (one per line, absolute or": "存档文件夹或文件（每行一个，绝对路径或",
     "A path may point to a folder or a single save file. Add one path per line.":
       "路径可以是文件夹，也可以是单个存档文件。每行添加一个。",
+    "Add your server, account and sync passphrase.": "填写服务器地址、账号和同步口令。",
+    "captures the selected save paths and uploads an encrypted snapshot.":
+      "捕获选中的存档路径并上传加密快照。",
+    "compares local and remote heads, then backs up or restores as needed.":
+      "比较本地和远端 head，按需备份或还原。",
+    "keeps snapshots you can preview, diff, pin or restore.":
+      "保留可预览、对比、固定或还原的快照。",
+    "sync passphrase": "同步口令",
+    "Library": "游戏库",
+    "Select a game to inspect its save paths and policy.": "选择游戏以查看存档路径和策略。",
+    "Detected locally from the manifest and your roots.": "从清单和根目录检测到的本地游戏。",
+    "For games missing from the manifest, or custom save paths.":
+      "适用于清单中没有的游戏，或自定义存档路径。",
+    "Preview, compare and restore snapshots.": "预览、对比和还原快照。",
+    "Snapshots": "快照",
+    "Newest first. Head and pinned versions are protected from pruning.":
+      "最新的在前。head 和已固定的版本不会被清理。",
+    "Snapshots created by keep-both. Adopting one moves the remote head.":
+      "由 keep-both 创建的冲突分支。采纳一个会移动远端 head。",
+    "Server, account and encryption passphrase.": "服务器、账号和加密口令。",
+    "on an existing device. Use": "用于已有设备。使用",
+    "only for the first device. A device that is already linked usually only needs":
+      "仅用于第一台设备。已关联的设备通常只需要",
+    "It encrypts save data on your devices. Use the same phrase on every device; the server cannot recover it.":
+      "它在本机加密存档。所有设备使用相同口令；服务器无法找回。",
+    "LAN discovery uses UDP broadcast and a TCP fallback. Plain HTTP on a LAN exposes session tokens to that network; save contents remain end-to-end encrypted.":
+      "局域网发现使用 UDP 广播和 TCP 回退。局域网明文 HTTP 会暴露会话令牌；存档内容仍端到端加密。",
+    "Sync behavior": "同步行为",
+    "Automatic sync and background monitoring.": "自动同步与后台监控。",
+    "Storage roots": "存储根目录",
+    "home": "主目录",
+    "steam": "Steam",
+    "other": "其他",
+    "wine": "Wine",
+    "android shared": "Android 共享存储",
+    "Session & app data": "会话与应用数据",
+    "Language, lock, logout and local paths.": "语言、锁定、退出登录和本地路径。",
+    "Select a save folder or file.": "选择存档文件夹或文件。",
+    "Scanning UDP 8788 and probing this /24 on TCP 8787…":
+      "正在通过 UDP 8788 和 TCP 8787 扫描本地网段…",
+    "Server selected; testing connection…": "已选择服务器，正在测试连接…",
+    "Folder browsing is only available in the desktop/mobile app.":
+      "文件夹浏览仅适用于桌面版或移动版应用。",
+    "This folder is empty.": "此文件夹为空。",
+    "No files in this folder.": "此文件夹没有文件。",
+    "Select a file first.": "请先选择一个文件。",
+    "Use this file": "使用此文件",
+    "System picker": "系统选择器",
+    "Selected file": "已选文件",
+    "Folders": "文件夹",
+    "Files": "文件",
+    "Choose save file": "选择存档文件",
+    "Choose file…": "选择文件…",
+    "Select one save file, or navigate to another folder.":
+      "选择一个存档文件，或浏览其他文件夹。",
+    "Select a save folder.": "选择一个存档文件夹。",
+    "Enter a root path.": "请输入根目录路径。",
+    "Server, username, account password and sync passphrase are required.":
+      "服务器、用户名、账号密码和同步口令均为必填项。",
+    "Account initialized and device unlocked.": "账号已初始化，设备已解锁。",
+    "Signed in and unlocked.": "已登录并解锁。",
+    "Sync passphrase:": "同步口令：",
+    "Remove the local session token? You can log in again later.":
+      "移除本地会话令牌？之后可以重新登录。",
+    "Remove custom entry {game}? Built-in manifest paths remain.":
+      "移除自定义条目 {game}？内置清单路径会保留。",
+    "Remove root {path}?": "移除根目录 {path}？",
+    "Adopt branch {snapshot} as the remote head for {game}?":
+      "将分支 {snapshot} 采纳为 {game} 的远端 head？",
+    "Restore {game} from {snapshot}? Existing files are backed up first.":
+      "从 {snapshot} 还原 {game}？现有文件会先备份。",
+    "Move the remote head of {game} to {snapshot}?":
+      "将 {game} 的远端 head 移动到 {snapshot}？",
+    "Scanning UDP 8788 and probing local subnets on TCP 8787…":
+      "正在通过 UDP 8788 和 TCP 8787 扫描本地网段…",
+    "Scan failed: {error}": "扫描失败：{error}",
+    "No SaveSync server found. This device's IPv4: {ip}. Check: phone and PC on the same Wi-Fi; server started with --bind 0.0.0.0:8787; Windows Firewall allows TCP 8787 and UDP 8788.":
+      "未发现 SaveSync 服务器。本设备 IPv4：{ip}。请检查：手机和电脑连接同一 Wi-Fi；服务端使用 --bind 0.0.0.0:8787 启动；Windows 防火墙允许 TCP 8787 和 UDP 8788。",
+    "Selected {path}.": "已选择 {path}。",
+    "Connected to {name} in {latency} ms.": "已连接 {name}，延迟 {latency} ms。",
+    "Manifest updated: {games} games ({bytes}).": "清单已更新：{games} 个游戏（{bytes}）。",
+    "registration open": "开放注册",
+    "device": "设备",
+    "file(s)": "个文件",
   };
 
   const dictionaries = { en: {}, "zh-CN": zh };

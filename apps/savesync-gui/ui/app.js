@@ -488,8 +488,8 @@ function renderBranches() {
       const meta = entry.meta;
       return `<div class="branch-item">
         <div>
-          <div><strong>${esc(shortId(meta.id))}</strong> <span class="badge branch">branch</span> <span class="muted small">${esc(fmtDate(meta.created_at))} · device ${esc(shortId(meta.device_id))}</span></div>
-          <div class="muted small">${entry.files ?? "?"} file(s) · ${entry.bytes != null ? fmtBytes(entry.bytes) : "?"}${meta.note ? ` · ${esc(meta.note)}` : ""}</div>
+          <div><strong>${esc(shortId(meta.id))}</strong> <span class="badge branch">branch</span> <span class="muted small">${esc(fmtDate(meta.created_at))} · ${t("device")} ${esc(shortId(meta.device_id))}</span></div>
+          <div class="muted small">${entry.files ?? "?"} ${t("file(s)")} · ${entry.bytes != null ? fmtBytes(entry.bytes) : "?"}${meta.note ? ` · ${esc(meta.note)}` : ""}</div>
         </div>
         <div class="row gap">
           <button class="btn small" data-action="preview" data-game="${esc(state.selectedGame)}" data-snapshot="${esc(meta.id)}">Preview</button>
@@ -502,7 +502,7 @@ function renderBranches() {
 }
 
 async function adoptBranch(game, snapshot) {
-  if (!confirm(`Adopt branch ${shortId(snapshot)} as the remote head for ${game}?`)) return;
+  if (!confirm(t("Adopt branch {snapshot} as the remote head for {game}?", { snapshot: shortId(snapshot), game }))) return;
   const meta = await api("set_head", { game, snapshot }, "Adopting branch…");
   toast(`Adopted branch #${meta.seq} (${shortId(meta.id)}).`, "ok");
   await loadHistory().catch(() => {});
@@ -542,7 +542,7 @@ async function confirmRestore() {
   if (!state.preview) return;
   const game = state.selectedGame;
   const snapshot = state.preview.snapshot_id;
-  if (!confirm(`Restore ${game} from ${shortId(snapshot)}? Existing files are backed up first.`)) return;
+  if (!confirm(t("Restore {game} from {snapshot}? Existing files are backed up first.", { game, snapshot: shortId(snapshot) }))) return;
   const report = await api("restore_game", { game, snapshot, backup: true }, `Restoring ${game}…`);
   toast(`Restored ${report.files_written} file(s), ${fmtBytes(report.bytes)}.${report.backup_dir ? ` Backup: ${report.backup_dir}` : ""}`, "ok");
   state.preview = null;
@@ -552,7 +552,7 @@ async function confirmRestore() {
 }
 
 async function setHead(game, snapshot) {
-  if (!confirm(`Move the remote head of ${game} to ${shortId(snapshot)}?`)) return;
+  if (!confirm(t("Move the remote head of {game} to {snapshot}?", { game, snapshot: shortId(snapshot) }))) return;
   const meta = await api("set_head", { game, snapshot }, "Updating remote head…");
   toast(`Remote head is now #${meta.seq} (${shortId(meta.id)}).`, "ok");
   await loadHistory().catch(() => {});
@@ -584,7 +584,7 @@ async function runDiff() {
     .filter((entry) => entry.kind !== "unchanged")
     .map((entry) => `<li><code>${entry.kind === "added" ? "+" : entry.kind === "removed" ? "-" : "~"}</code> registry ${esc(entry.key)}</li>`);
   $("#diff-result").innerHTML = `
-    <div class="muted small">added=${counts.added} removed=${counts.removed} modified=${counts.modified} unchanged=${counts.unchanged}</div>
+    <div class="muted small">${t("added")}=${counts.added} ${t("removed")}=${counts.removed} ${t("modified")}=${counts.modified} ${t("unchanged")}=${counts.unchanged}</div>
     <ul>${rows.join("") || `<li class="muted">No file changes.</li>`}</ul>
     ${registry.length ? `<h3>Registry</h3><ul>${registry.join("")}</ul>` : ""}
   `;
@@ -630,7 +630,7 @@ async function addCustomGame() {
 }
 
 async function removeCustomGame(game) {
-  if (!confirm(`Remove custom entry ${game}? Built-in manifest paths remain.`)) return;
+  if (!confirm(t("Remove custom entry {game}? Built-in manifest paths remain.", { game }))) return;
   await api("remove_custom_game", { game }, "Removing custom game…");
   toast(`Removed ${game}.`, "ok");
   await loadCustom();
@@ -669,7 +669,7 @@ async function addRoot() {
 }
 
 async function removeRoot(path) {
-  if (!confirm(`Remove root ${path}?`)) return;
+  if (!confirm(t("Remove root {path}?", { path }))) return;
   await api("remove_root", { path }, "Removing root…");
   await loadRoots();
 }
@@ -678,7 +678,7 @@ function credentials() {
   const server = $("#server-url").value.trim();
   const username = $("#username").value.trim();
   const password = $("#account-password").value;
-  const passphrase = $("#passphrase").value || prompt("Sync passphrase:") || "";
+  const passphrase = $("#passphrase").value || prompt(t("Sync passphrase:")) || "";
   const device_name = $("#device-name").value.trim();
   return { server, username, password, passphrase, device_name: device_name || null };
 }
@@ -694,7 +694,7 @@ async function initAccount() {
   await api("init_account", creds, "Creating account…");
   $("#account-password").value = "";
   $("#passphrase").value = "";
-  toast("Account initialized and device unlocked.", "ok");
+    toast(t("Account initialized and device unlocked."), "ok");
   await loadStatus();
 }
 
@@ -709,12 +709,12 @@ async function loginAccount() {
   await api("login", creds, "Signing in…");
   $("#account-password").value = "";
   $("#passphrase").value = "";
-  toast("Signed in and unlocked.", "ok");
+  toast(t("Signed in and unlocked."), "ok");
   await loadStatus();
 }
 
 async function unlock() {
-  const passphrase = $("#passphrase").value || prompt("Sync passphrase:") || "";
+  const passphrase = $("#passphrase").value || prompt(t("Sync passphrase:")) || "";
   if (!passphrase) return;
   await api("unlock", { passphrase }, "Unlocking…");
   $("#passphrase").value = "";
@@ -729,7 +729,7 @@ async function lockApp() {
 }
 
 async function logout() {
-  if (!confirm("Remove the local session token? You can log in again later.")) return;
+  if (!confirm(t("Remove the local session token? You can log in again later."))) return;
   await api("logout", {}, "Logging out…");
   toast("Logged out.", "ok");
   await loadStatus();
@@ -886,7 +886,7 @@ function applyPickedPath(path) {
   } else if (dirPickerState.target === "root") {
     $("#root-path").value = path;
   }
-  toast(`Selected ${path}.`, "ok");
+  toast(t("Selected {path}.", { path }), "ok");
   closeDirectoryPicker();
 }
 
@@ -938,8 +938,11 @@ async function updateManifest() {
     const result = await invoke("manifest_update", { url: url || null });
     toast(
       result.updated
-        ? `Manifest updated: ${result.games} games (${fmtBytes(result.bytes)}).`
-        : "Manifest is already up to date.",
+        ? t("Manifest updated: {games} games ({bytes}).", {
+            games: result.games,
+            bytes: fmtBytes(result.bytes),
+          })
+        : t("Manifest is already up to date."),
       "ok"
     );
     text.textContent = t("Manifest download complete.");
@@ -964,9 +967,15 @@ async function testConnection() {
   }
   const info = await api("test_server", { url }, "Testing connection…");
   $("#server-test").textContent = `${info.name} · SaveSync ${info.version} · ${info.latency_ms} ms${
-    info.registration_enabled ? " · registration open" : ""
+    info.registration_enabled ? ` · ${t("registration open")}` : ""
   }`;
-  toast(`Connected to ${info.name} in ${info.latency_ms} ms.`, "ok");
+  toast(
+    t("Connected to {name} in {latency} ms.", {
+      name: info.name,
+      latency: info.latency_ms,
+    }),
+    "ok"
+  );
 }
 
 async function discoverServers() {
@@ -976,12 +985,16 @@ async function discoverServers() {
   buttons.forEach((button) => {
     button.disabled = true;
   });
-  list.innerHTML = `<div class="muted">Scanning UDP 8788 and probing this /24 on TCP 8787…</div>`;
+  list.innerHTML = `<div class="muted">${esc(
+    t("Scanning UDP 8788 and probing local subnets on TCP 8787…")
+  )}</div>`;
   let result;
   try {
     result = await invoke("scan_lan", { timeout_ms: 3500 });
   } catch (error) {
-    list.innerHTML = `<div class="muted">Scan failed: ${esc(error)}</div>`;
+    list.innerHTML = `<div class="muted">${esc(
+      t("Scan failed: {error}", { error: String(error) })
+    )}</div>`;
     return;
   } finally {
     buttons.forEach((button) => {
@@ -991,11 +1004,12 @@ async function discoverServers() {
   const servers = result?.servers || [];
   const local = (result?.local_addresses || []).join(", ") || "unknown";
   if (!servers.length) {
-    list.innerHTML = `<div class="muted">
-      No SaveSync server found. This device's IPv4: <code>${esc(local)}</code>.<br/>
-      Check: phone and PC on the same Wi-Fi; server started with
-      <code>--bind 0.0.0.0:8787</code>; Windows Firewall allows TCP 8787 and UDP 8788.
-    </div>`;
+    list.innerHTML = `<div class="muted">${esc(
+      t(
+        "No SaveSync server found. This device's IPv4: {ip}. Check: phone and PC on the same Wi-Fi; server started with --bind 0.0.0.0:8787; Windows Firewall allows TCP 8787 and UDP 8788.",
+        { ip: local }
+      )
+    )}</div>`;
     return;
   }
   list.innerHTML = servers
@@ -1003,7 +1017,9 @@ async function discoverServers() {
       (server) => `<div class="path-item">
         <div><strong>${esc(server.name)}</strong> <code>${esc(server.url)}</code>
         <div class="muted small">${esc(server.address)} · v${esc(server.version)}</div></div>
-        <button class="btn small primary" data-action="use-server" data-url="${esc(server.url)}">Connect</button>
+        <button class="btn small primary" data-action="use-server" data-url="${esc(server.url)}">${esc(
+          t("Connect")
+        )}</button>
       </div>`
     )
     .join("");
