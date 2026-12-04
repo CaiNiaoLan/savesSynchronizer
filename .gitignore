@@ -1,0 +1,10 @@
+/target
+**/target
+/data
+node_modules/
+apps/savesync-gui/dist/
+apps/savesync-gui/src-tauri/gen/schemas/
+/dist/
+*.log
+.env
+.cargo/

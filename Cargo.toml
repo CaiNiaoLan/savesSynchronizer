@@ -1,0 +1,50 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/savesync-core",
+    "crates/savesync-cli",
+    "crates/savesync-server",
+]
+# The Tauri app has its own workspace so `cargo test --workspace` stays fast.
+exclude = ["apps/savesync-gui/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+
+[workspace.dependencies]
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+indexmap = { version = "2", features = ["serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.8"
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+zstd = "0.13"
+walkdir = "2"
+globset = "0.4"
+dirs = "5"
+reqwest = { version = "0.12", features = ["blocking", "json", "rustls-tls"], default-features = false }
+sysinfo = "0.33"
+tempfile = "3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4", features = ["derive", "env"] }
+rpassword = "7"
+rusqlite = { version = "0.32", features = ["bundled"] }
+axum = "0.7"
+tokio = { version = "1", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["trace", "limit"] }
+fs2 = "0.4"
+if-addrs = "0.13"
