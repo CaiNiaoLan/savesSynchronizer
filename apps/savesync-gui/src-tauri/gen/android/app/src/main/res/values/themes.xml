@@ -1,0 +1,11 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.savesync_gui" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/savesync_bg</item>
+        <item name="android:statusBarColor">@color/savesync_bg</item>
+        <item name="android:navigationBarColor">@color/savesync_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
