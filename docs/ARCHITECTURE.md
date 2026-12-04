@@ -477,7 +477,7 @@ heads(user_id, game_id, snapshot_id, primary key(user_id, game_id))
 - TLS is delegated to a reverse proxy (Caddy/Nginx/Traefik).
 - LAN HTTP keeps save content E2E encrypted, but bearer tokens can be observed by the LAN; use a trusted network or HTTPS.
 - UDP discovery is unauthenticated and only advertises name/version/port; it does not expose save data.
-- `scan_lan` falls back to probing `/api/v1/info` on TCP 8787 across the active /24 when UDP broadcast is blocked. Replies are merged by server name/version/port, preferring an address in the client's active subnet.
+- `scan_lan` falls back to probing `/api/v1/info` on TCP 8787 across local /24 subnets when UDP broadcast is blocked. Replies are merged by server name/version/port, preferring an address in the client's active subnet.
 
 ## 13. History and versioning
 

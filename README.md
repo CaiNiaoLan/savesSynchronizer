@@ -29,7 +29,7 @@ SaveSync is built around the [Ludusavi Manifest](https://github.com/mtkennerly/l
 - **Chunked streaming** — files above a configurable threshold are split into independently encrypted chunks, enabling block-level dedup and bounded memory use.
 - **CLI + Tauri GUI** — both use the same core engine and the same config/data files. The GUI includes a tray icon, per-game policy editing, conflict branch adoption, and auto-sync after a monitored game exits.
 - **Languages** — the GUI ships with English and 简体中文; the language selector is in the sidebar.
-- **LAN discovery** — the server answers UDP broadcast probes; the CLI `discover` and GUI **Scan LAN** also probe `/api/v1/info` on the active /24 when UDP broadcast is blocked, then offer a one-click Connect.
+- **LAN discovery** — the server answers UDP broadcast probes; the CLI `discover` and GUI **Scan LAN** also probe `/api/v1/info` on local /24 subnets when UDP broadcast is blocked, then offer a one-click Connect.
 - **Unicode paths** — Chinese/Unicode game titles, directories and file names are supported end to end, including Windows UTF-8 console output.
 - **Self-hosted server** — single Rust binary, SQLite metadata, filesystem blob store, Docker image included.
 
@@ -464,7 +464,7 @@ Server data:
 - Snapshot retention is manual: use `savesync-server prune --keep N` and pin important versions. There is no per-user automatic retention policy yet.
 - The GUI is an early MVP; the CLI exposes the full feature set.
 - The server has no built-in TLS, rate limiting, or password-change flow. Plain HTTP on a LAN protects save contents with E2E encryption but does not protect bearer tokens from LAN sniffing; use a trusted LAN or HTTPS.
-- LAN discovery uses UDP broadcast plus a TCP `/api/v1/info` scan of the active /24. Firewalls must allow TCP 8787 and UDP 8788, and Docker bridge networking may require host networking for discovery. If the phone and PC are on different subnets/VPNs, use the PC's reachable WLAN IPv4 manually.
+- LAN discovery uses UDP broadcast plus a TCP `/api/v1/info` scan of local /24 subnets. Firewalls must allow TCP 8787 and UDP 8788, and Docker bridge networking may require host networking for discovery. If the phone and PC are on different subnets/VPNs, use the PC's reachable WLAN IPv4 manually.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the detailed design, protocol, save mechanism research, and optimization analysis.
 
