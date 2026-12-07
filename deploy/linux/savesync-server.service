@@ -1,0 +1,19 @@
+[Unit]
+Description=SaveSync server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=savesync
+Group=savesync
+WorkingDirectory=/opt/savesync
+EnvironmentFile=-/etc/savesync/server.env
+ExecStart=/opt/savesync/savesync-server --data-dir /var/lib/savesync --listen 0.0.0.0:8787 --admin-dir /opt/savesync/admin/dist
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

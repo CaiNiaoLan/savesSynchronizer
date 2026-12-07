@@ -1,32 +1,32 @@
-FROM rust:1-bookworm AS builder
+FROM node:22-bookworm AS admin-build
+WORKDIR /src/admin
+COPY admin/package.json admin/package-lock.json ./
+RUN npm ci
+COPY admin/ ./
+RUN npm run build
+
+FROM golang:1.25-bookworm AS server-build
 WORKDIR /src
-
-# Optional crates.io mirror for environments where crates.io is slow.
-# Override with: --build-arg CARGO_REGISTRY_MIRROR=
-ARG CARGO_REGISTRY_MIRROR=https://mirrors.ustc.edu.cn/crates.io-index/
-RUN if [ -n "$CARGO_REGISTRY_MIRROR" ]; then \
-        mkdir -p /usr/local/cargo && \
-        printf '[source.crates-io]\nreplace-with = "ustc"\n[source.ustc]\nregistry = "sparse+%s"\n' "$CARGO_REGISTRY_MIRROR" > /usr/local/cargo/config.toml; \
-    fi
-
-COPY Cargo.toml Cargo.lock ./
-COPY crates ./crates
-COPY assets ./assets
-
-RUN cargo build --release --locked -p savesync-server
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/savesync-server ./cmd/savesync-server
 
 FROM debian:bookworm-slim
-
-RUN mkdir -p /data && chown 10001:10001 /data
-
-COPY --from=builder /src/target/release/savesync-server /usr/local/bin/savesync-server
-
+RUN groupadd --system --gid 10001 savesync \
+    && useradd --system --uid 10001 --gid savesync --home /app --shell /usr/sbin/nologin savesync \
+    && mkdir -p /data /app/admin/dist \
+    && chown -R 10001:10001 /data /app
+WORKDIR /app
+COPY --from=server-build /out/savesync-server /app/savesync-server
+COPY --from=admin-build /src/admin/dist/ /app/admin/dist/
+ENV SAVESYNC_LISTEN=0.0.0.0:8787 \
+    SAVESYNC_DATA_DIR=/data \
+    SAVESYNC_DB_DSN=/data/savesync.db \
+    SAVESYNC_CAS_DIR=/data/cas \
+    SAVESYNC_ADMIN_DIR=/app/admin/dist \
+    SAVESYNC_ADMIN_SECURE_COOKIE=true
 USER 10001:10001
 VOLUME ["/data"]
 EXPOSE 8787
-EXPOSE 8788/udp
-
-ENV RUST_LOG=savesync_server=info,tower_http=info
-
-ENTRYPOINT ["savesync-server", "--data", "/data", "--bind", "0.0.0.0:8787"]
-CMD ["serve"]
+ENTRYPOINT ["/app/savesync-server"]

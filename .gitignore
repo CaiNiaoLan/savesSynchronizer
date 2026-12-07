@@ -1,10 +1,10 @@
-/target
-**/target
-/data
-node_modules/
-apps/savesync-gui/dist/
-apps/savesync-gui/src-tauri/gen/schemas/
+/data/
 /dist/
+/tmp/
 *.log
 .env
-.cargo/
+admin/node_modules/
+admin/dist/
+*.exe
+*.test
+coverage.out
