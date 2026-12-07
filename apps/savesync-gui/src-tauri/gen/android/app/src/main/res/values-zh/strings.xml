@@ -1,8 +1,0 @@
-<resources>
-    <string name="app_name">"SaveSync"</string>
-    <string name="main_activity_title">"SaveSync"</string>
-    <string name="storage_permission_title">"需要文件访问权限"</string>
-    <string name="storage_permission_message">"SaveSync 需要“所有文件访问”权限，才能读取共享存储中的模拟器和游戏存档。你现在可以授权，也可以稍后在系统设置中开启。未授权时，只能访问应用私有目录。"</string>
-    <string name="storage_permission_open">"去授权"</string>
-    <string name="storage_permission_later">"稍后"</string>
-</resources>

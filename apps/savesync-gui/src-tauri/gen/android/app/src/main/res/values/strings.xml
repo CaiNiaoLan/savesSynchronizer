@@ -1,8 +1,0 @@
-<resources>
-    <string name="app_name">"SaveSync"</string>
-    <string name="main_activity_title">"SaveSync"</string>
-    <string name="storage_permission_title">"Storage access required"</string>
-    <string name="storage_permission_message">"SaveSync needs All files access to read emulator and game save folders in shared storage. You can grant it now, or later in system settings. Without it, only app-private data can be accessed."</string>
-    <string name="storage_permission_open">"Open settings"</string>
-    <string name="storage_permission_later">"Later"</string>
-</resources>
