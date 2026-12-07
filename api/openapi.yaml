@@ -170,6 +170,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
+  /api/v1/admin/users/{id}:
+    put:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Edit username or role
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, role]
+              properties:
+                username:
+                  type: string
+                role:
+                  type: string
+                  enum: [user, admin]
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
   /api/v1/admin/users/{id}/archive:
     post:
       tags: [admin]
