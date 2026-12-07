@@ -99,6 +99,13 @@ func (c *CAS) Exists(userID, pathConfigID, saveType, contentHash string) bool {
 	return err == nil
 }
 
+func (c *CAS) RemoveUser(userID string) error {
+	if !safePart.MatchString(userID) {
+		return errors.New("invalid user id")
+	}
+	return os.RemoveAll(filepath.Join(c.root, userID))
+}
+
 func (c *CAS) Remove(userID, pathConfigID, saveType, contentHash string) error {
 	target, err := c.Path(userID, pathConfigID, saveType, contentHash)
 	if err != nil {

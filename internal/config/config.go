@@ -49,6 +49,7 @@ type AuthConfig struct {
 type SyncConfig struct {
 	FullFileThreshold        int64 `yaml:"full_file_threshold"`
 	MemoryCardThreshold      int64 `yaml:"memory_card_threshold"`
+	BlockSize                int64 `yaml:"block_size"`
 	IdempotencyDays          int   `yaml:"idempotency_days"`
 	HistoryVersions          int   `yaml:"history_versions"`
 	NonManualIntervalMinutes int   `yaml:"non_manual_interval_minutes"`
@@ -66,7 +67,7 @@ func Default() Config {
 			Argon2MemoryKiB: 64 * 1024, Argon2Time: 3, Argon2Parallel: 2,
 		},
 		Sync: SyncConfig{
-			FullFileThreshold: 1 << 20, MemoryCardThreshold: 256 << 10,
+			FullFileThreshold: 1 << 20, MemoryCardThreshold: 256 << 10, BlockSize: 256 << 10,
 			IdempotencyDays: 7, HistoryVersions: 30, NonManualIntervalMinutes: 15,
 		},
 	}
@@ -136,6 +137,7 @@ func applyEnv(c *Config) {
 	setUint32("SAVESYNC_ARGON2_TIME", &c.Auth.Argon2Time)
 	setInt64("SAVESYNC_FULL_FILE_THRESHOLD", &c.Sync.FullFileThreshold)
 	setInt64("SAVESYNC_MEMORY_CARD_THRESHOLD", &c.Sync.MemoryCardThreshold)
+	setInt64("SAVESYNC_BLOCK_SIZE", &c.Sync.BlockSize)
 	setInt("SAVESYNC_IDEMPOTENCY_DAYS", &c.Sync.IdempotencyDays)
 	setInt("SAVESYNC_HISTORY_VERSIONS", &c.Sync.HistoryVersions)
 	setInt("SAVESYNC_NON_MANUAL_INTERVAL_MINUTES", &c.Sync.NonManualIntervalMinutes)

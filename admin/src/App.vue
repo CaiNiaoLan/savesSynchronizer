@@ -41,6 +41,8 @@ const loading = ref(false);
 const activeTab = ref("users");
 const loginForm = reactive({ username: "", password: "" });
 const stats = ref<Record<string, number>>({});
+const systemStatus = ref<Record<string, number>>({});
+const lostFound = ref<Array<{ id: string; user_id: string; generated_at: string; status: string }>>([]);
 const users = ref<User[]>([]);
 const conflicts = ref<Conflict[]>([]);
 const conflictUserID = ref("");
@@ -127,8 +129,34 @@ async function refreshAll() {
   loggedIn.value = true;
   stats.value = nextStats;
   users.value = nextUsers;
+  systemStatus.value = await api<Record<string, number>>("/api/v1/admin/status");
+  lostFound.value = await api<Array<{ id: string; user_id: string; generated_at: string; status: string }>>(
+    "/api/v1/admin/lost-found"
+  );
   if (me.user.role !== "admin") {
     loggedIn.value = false;
+  }
+}
+
+async function expireArchives() {
+  try {
+    await api("/api/v1/admin/lost-found/expire", { method: "POST" });
+    await refreshAll();
+    ElMessage.success("已生成 Lost & found 清单");
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : String(error));
+  }
+}
+
+async function reclaimUser(item: { user_id: string }) {
+  try {
+    await ElMessageBox.confirm(`回收用户 ${item.user_id} 的全部数据？此操作不可撤销。`, "回收归档", {
+      type: "error",
+    });
+    await api(`/api/v1/admin/users/${item.user_id}/reclaim`, { method: "POST" });
+    await refreshAll();
+  } catch (error) {
+    if (error instanceof Error) ElMessage.error(error.message);
   }
 }
 
@@ -376,6 +404,33 @@ onMounted(async () => {
                 <el-button size="small" @click="resetPassword(row)">重置密码</el-button>
                 <el-button v-if="row.status === 'active'" size="small" type="warning" @click="archiveUser(row)">归档</el-button>
                 <el-button v-else size="small" type="success" @click="openRestore(row)">恢复</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-card>
+      </el-tab-pane>
+
+      <el-tab-pane label="状态" name="status">
+        <el-card>
+          <div class="toolbar">
+            <el-button @click="refreshAll">刷新</el-button>
+            <el-button type="warning" @click="expireArchives">检查归档到期</el-button>
+          </div>
+          <el-descriptions :column="3" border>
+            <el-descriptions-item v-for="(value, key) in systemStatus" :key="key" :label="String(key)">
+              {{ value }}
+            </el-descriptions-item>
+          </el-descriptions>
+          <h3>Lost & found</h3>
+          <el-table :data="lostFound" stripe>
+            <el-table-column prop="user_id" label="用户 ID" min-width="260" />
+            <el-table-column prop="generated_at" label="生成时间" min-width="190" />
+            <el-table-column prop="status" label="状态" width="110" />
+            <el-table-column label="操作" width="120">
+              <template #default="{ row }">
+                <el-button v-if="row.status === 'pending'" size="small" type="danger" @click="reclaimUser(row)">
+                  回收
+                </el-button>
               </template>
             </el-table-column>
           </el-table>

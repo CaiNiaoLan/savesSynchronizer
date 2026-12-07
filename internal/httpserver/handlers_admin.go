@@ -18,6 +18,58 @@ func (a *App) adminStats(w http.ResponseWriter, r *http.Request, _ store.User) {
 	writeJSON(w, http.StatusOK, stats)
 }
 
+func (a *App) adminStatus(w http.ResponseWriter, r *http.Request, _ store.User) {
+	status, err := a.store.AdminStatus(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "status failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, status)
+}
+
+func (a *App) adminLostFound(w http.ResponseWriter, r *http.Request, _ store.User) {
+	items, err := a.store.ListLostFound(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "lost found failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, items)
+}
+
+func (a *App) adminExpireArchives(w http.ResponseWriter, r *http.Request, _ store.User) {
+	items, err := a.store.ExpireArchives(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "archive expiry failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, items)
+}
+
+func (a *App) adminReclaimUser(w http.ResponseWriter, r *http.Request, _ store.User) {
+	items, err := a.store.ListLostFound(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "lost found lookup failed")
+		return
+	}
+	found := false
+	for _, item := range items {
+		if item.UserID == r.PathValue("id") && item.Status == "pending" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		writeError(w, http.StatusConflict, "user is not in pending lost-found state")
+		return
+	}
+	if err := a.store.ReclaimUser(r.Context(), r.PathValue("id")); err != nil {
+		writeError(w, statusForStoreError(err), "reclaim failed")
+		return
+	}
+	_ = a.cas.RemoveUser(r.PathValue("id"))
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (a *App) adminListUsers(w http.ResponseWriter, r *http.Request, _ store.User) {
 	users, err := a.store.ListUsers(r.Context())
 	if err != nil {

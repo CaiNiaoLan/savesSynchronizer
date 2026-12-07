@@ -14,6 +14,56 @@ import (
 	"github.com/CaiNiaoLan/savesynchronizer/internal/store"
 )
 
+func (a *App) clientStatus(w http.ResponseWriter, r *http.Request, device store.AuthDevice) {
+	status, err := a.store.ClientStatus(r.Context(), device.UserID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "status failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, status)
+}
+
+func (a *App) listPendingApplies(w http.ResponseWriter, r *http.Request, device store.AuthDevice) {
+	items, err := a.store.ListPendingApplies(r.Context(), device.UserID, device.DeviceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "pending applies failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, items)
+}
+
+type pendingApplyRequest struct {
+	PathConfigID string `json:"path_config_id"`
+	SaveType     string `json:"save_type"`
+	OperationID  string `json:"operation_id"`
+	PayloadJSON  []byte `json:"payload_json"`
+}
+
+func (a *App) createPendingApply(w http.ResponseWriter, r *http.Request, device store.AuthDevice) {
+	var req pendingApplyRequest
+	if err := decodeJSON(r, &req); err != nil || req.PathConfigID == "" || !validSaveType(req.SaveType) || len(req.PayloadJSON) > 1<<20 {
+		writeError(w, http.StatusBadRequest, "invalid pending apply")
+		return
+	}
+	item, err := a.store.CreatePendingApply(r.Context(), store.PendingApply{
+		UserID: device.UserID, DeviceID: device.DeviceID, PathConfigID: req.PathConfigID,
+		SaveType: req.SaveType, OperationID: req.OperationID, PayloadJSON: req.PayloadJSON,
+	})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "create pending apply failed")
+		return
+	}
+	writeJSON(w, http.StatusCreated, item)
+}
+
+func (a *App) markPendingApplied(w http.ResponseWriter, r *http.Request, device store.AuthDevice) {
+	if err := a.store.MarkPendingApplied(r.Context(), device.UserID, device.DeviceID, r.PathValue("id")); err != nil {
+		writeError(w, statusForStoreError(err), "mark pending apply failed")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (a *App) listPathConfigs(w http.ResponseWriter, r *http.Request, device store.AuthDevice) {
 	configs, err := a.store.ListPathConfigs(r.Context(), device.UserID, device.DeviceID)
 	if err != nil {

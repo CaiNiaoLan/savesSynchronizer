@@ -52,6 +52,16 @@ type Repository interface {
 	SaveOperationResponse(context.Context, string, string, string, string, string, int, []byte) error
 	PurgeOperations(context.Context, string) error
 	Stats(context.Context) (map[string]any, error)
+	AdminStatus(context.Context) (map[string]any, error)
+	ClientStatus(context.Context, string) (map[string]any, error)
+	CreatePendingApply(context.Context, PendingApply) (PendingApply, error)
+	ListPendingApplies(context.Context, string, string) ([]PendingApply, error)
+	MarkPendingApplied(context.Context, string, string, string) error
+	PurgeExpiredPending(context.Context, string) error
+	ExpireArchives(context.Context) ([]LostFound, error)
+	ListLostFound(context.Context) ([]LostFound, error)
+	ReclaimUser(context.Context, string) error
+	BaselineHash(context.Context, string, string, string) (string, error)
 }
 
 var _ Repository = (*Store)(nil)

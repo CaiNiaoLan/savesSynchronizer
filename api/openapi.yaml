@@ -614,6 +614,154 @@ paths:
               schema:
                 type: string
                 format: binary
+  /api/v1/delta/plan:
+    post:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Plan an rsync-style block delta against a baseline version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path_config_id, save_type, target_hash, target_size, block_hashes]
+              properties:
+                path_config_id:
+                  type: string
+                save_type:
+                  type: string
+                target_hash:
+                  type: string
+                target_size:
+                  type: integer
+                base_hash:
+                  type: string
+                block_hashes:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Missing blocks to upload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id:
+                    type: string
+                  block_size:
+                    type: integer
+                  missing_hashes:
+                    type: array
+                    items:
+                      type: string
+                  reused_blocks:
+                    type: integer
+  /api/v1/delta/{id}/blocks/{hash}:
+    put:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Upload one missing delta block
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: hash
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Block accepted
+  /api/v1/delta/{id}/commit:
+    post:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Rebuild the target object from base and uploaded blocks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Reconstructed content object verified by SHA-256
+        "400":
+          $ref: "#/components/responses/Error"
+  /api/v1/pending-applies:
+    get:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: List server-persisted pending apply queue items for this device
+      responses:
+        "200":
+          description: Pending applies
+    post:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Persist a pending apply item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path_config_id, save_type]
+              properties:
+                path_config_id:
+                  type: string
+                save_type:
+                  type: string
+                operation_id:
+                  type: string
+                payload_json:
+                  type: string
+                  format: byte
+      responses:
+        "201":
+          description: Created
+  /api/v1/pending-applies/{id}/applied:
+    post:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Mark a pending apply item as applied
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Marked
+  /api/v1/status:
+    get:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Client-visible status for this user
+      responses:
+        "200":
+          description: Counts
   /api/v1/versions:
     post:
       tags: [sync]

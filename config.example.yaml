@@ -24,6 +24,7 @@ auth:
 sync:
   full_file_threshold: 1048576
   memory_card_threshold: 262144
+  block_size: 262144
   idempotency_days: 7
   history_versions: 30
   non_manual_interval_minutes: 15

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/CaiNiaoLan/savesynchronizer/internal/config"
@@ -23,10 +24,12 @@ type App struct {
 	cas       *storage.CAS
 	log       *slog.Logger
 	cookieKey string
+	deltaMu   sync.Mutex
+	deltas    map[string]*deltaSession
 }
 
 func New(cfg config.Config, st store.Repository, cas *storage.CAS, log *slog.Logger) *App {
-	return &App{cfg: cfg, store: st, cas: cas, log: log, cookieKey: "savesync_admin"}
+	return &App{cfg: cfg, store: st, cas: cas, log: log, cookieKey: "savesync_admin", deltas: map[string]*deltaSession{}}
 }
 
 func (a *App) Handler() http.Handler {
@@ -39,6 +42,10 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/admin/logout", a.admin(a.adminLogout))
 	mux.HandleFunc("GET /api/v1/admin/me", a.admin(a.adminMe))
 	mux.HandleFunc("GET /api/v1/admin/stats", a.admin(a.adminStats))
+	mux.HandleFunc("GET /api/v1/admin/status", a.admin(a.adminStatus))
+	mux.HandleFunc("GET /api/v1/admin/lost-found", a.admin(a.adminLostFound))
+	mux.HandleFunc("POST /api/v1/admin/lost-found/expire", a.admin(a.adminExpireArchives))
+	mux.HandleFunc("POST /api/v1/admin/users/{id}/reclaim", a.admin(a.adminReclaimUser))
 	mux.HandleFunc("GET /api/v1/admin/users", a.admin(a.adminListUsers))
 	mux.HandleFunc("POST /api/v1/admin/users", a.admin(a.adminCreateUser))
 	mux.HandleFunc("POST /api/v1/admin/users/{id}/archive", a.admin(a.adminArchiveUser))
@@ -60,6 +67,13 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/reference-entries", a.device(a.listReferences))
 	mux.HandleFunc("PUT /api/v1/content/{path_config_id}/{save_type}/{hash}", a.device(a.uploadContent))
 	mux.HandleFunc("GET /api/v1/content/{path_config_id}/{save_type}/{hash}", a.device(a.downloadContent))
+	mux.HandleFunc("POST /api/v1/delta/plan", a.device(a.deltaPlan))
+	mux.HandleFunc("PUT /api/v1/delta/{id}/blocks/{hash}", a.device(a.deltaBlock))
+	mux.HandleFunc("POST /api/v1/delta/{id}/commit", a.device(a.deltaCommit))
+	mux.HandleFunc("GET /api/v1/status", a.device(a.clientStatus))
+	mux.HandleFunc("GET /api/v1/pending-applies", a.device(a.listPendingApplies))
+	mux.HandleFunc("POST /api/v1/pending-applies", a.device(a.createPendingApply))
+	mux.HandleFunc("POST /api/v1/pending-applies/{id}/applied", a.device(a.markPendingApplied))
 	mux.HandleFunc("POST /api/v1/versions", a.device(a.commitVersion))
 	mux.HandleFunc("GET /api/v1/versions", a.device(a.listVersions))
 	mux.HandleFunc("GET /api/v1/versions/{id}", a.device(a.getVersion))
