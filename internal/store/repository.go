@@ -16,6 +16,7 @@ type Repository interface {
 	GetUserByUsername(context.Context, string) (User, error)
 	GetUserByID(context.Context, string) (User, error)
 	ListUsers(context.Context) ([]User, error)
+	UpdateUser(context.Context, string, string, string) (User, error)
 	SetUserPassword(context.Context, string, string) error
 	ArchiveUser(context.Context, string) error
 	RestoreUser(context.Context, string, []string) error

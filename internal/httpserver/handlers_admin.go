@@ -64,6 +64,30 @@ func (a *App) adminCreateUser(w http.ResponseWriter, r *http.Request, _ store.Us
 	writeJSON(w, http.StatusCreated, publicUser(user))
 }
 
+type adminUpdateUserRequest struct {
+	Username string `json:"username"`
+	Role     string `json:"role"`
+}
+
+func (a *App) adminUpdateUser(w http.ResponseWriter, r *http.Request, _ store.User) {
+	var req adminUpdateUserRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	req.Username = strings.TrimSpace(req.Username)
+	if req.Username == "" || (req.Role != "user" && req.Role != "admin") {
+		writeError(w, http.StatusBadRequest, "username and role user|admin are required")
+		return
+	}
+	user, err := a.store.UpdateUser(r.Context(), r.PathValue("id"), req.Username, req.Role)
+	if err != nil {
+		writeError(w, statusForStoreError(err), "update user failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, publicUser(user))
+}
+
 func (a *App) adminArchiveUser(w http.ResponseWriter, r *http.Request, _ store.User) {
 	if err := a.store.ArchiveUser(r.Context(), r.PathValue("id")); err != nil {
 		writeError(w, statusForStoreError(err), "archive failed")

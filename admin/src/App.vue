@@ -60,6 +60,12 @@ const restoreDialog = ref(false);
 const restoreUser = ref<User | null>(null);
 const restoreConfigs = ref<PathConfig[]>([]);
 const selectedConfigs = ref<string[]>([]);
+const editDialog = ref(false);
+const editUser = ref<User | null>(null);
+const editForm = reactive({ username: "", role: "user" as "user" | "admin" });
+const configsDialog = ref(false);
+const configsUser = ref<User | null>(null);
+const userConfigs = ref<PathConfig[]>([]);
 
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
@@ -144,6 +150,34 @@ async function createUser() {
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : String(error));
   }
+}
+
+function openEdit(user: User) {
+  editUser.value = user;
+  editForm.username = user.username;
+  editForm.role = user.role;
+  editDialog.value = true;
+}
+
+async function saveEdit() {
+  if (!editUser.value) return;
+  try {
+    await api(`/api/v1/admin/users/${editUser.value.id}`, {
+      method: "PUT",
+      body: JSON.stringify(editForm),
+    });
+    editDialog.value = false;
+    await refreshAll();
+    ElMessage.success("用户信息已更新");
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : String(error));
+  }
+}
+
+async function viewConfigs(user: User) {
+  configsUser.value = user;
+  userConfigs.value = await api<PathConfig[]>(`/api/v1/admin/users/${user.id}/path-configs`);
+  configsDialog.value = true;
 }
 
 async function archiveUser(user: User) {
@@ -335,8 +369,10 @@ onMounted(async () => {
             <el-table-column prop="role" label="角色" width="100" />
             <el-table-column prop="status" label="状态" width="100" />
             <el-table-column prop="created_at" label="创建时间" min-width="190" />
-            <el-table-column label="操作" width="300">
+            <el-table-column label="操作" width="430">
               <template #default="{ row }">
+                <el-button size="small" @click="openEdit(row)">编辑</el-button>
+                <el-button size="small" @click="viewConfigs(row)">PathConfig</el-button>
                 <el-button size="small" @click="resetPassword(row)">重置密码</el-button>
                 <el-button v-if="row.status === 'active'" size="small" type="warning" @click="archiveUser(row)">归档</el-button>
                 <el-button v-else size="small" type="success" @click="openRestore(row)">恢复</el-button>
@@ -410,6 +446,32 @@ onMounted(async () => {
         </el-card>
       </el-tab-pane>
     </el-tabs>
+
+    <el-dialog v-model="editDialog" title="编辑用户" width="420px">
+      <el-form label-position="top">
+        <el-form-item label="用户名"><el-input v-model="editForm.username" /></el-form-item>
+        <el-form-item label="角色">
+          <el-select v-model="editForm.role">
+            <el-option label="用户" value="user" />
+            <el-option label="管理员" value="admin" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editDialog = false">取消</el-button>
+        <el-button type="primary" @click="saveEdit">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="configsDialog" title="PathConfig" width="760px">
+      <p v-if="configsUser">{{ configsUser.username }}</p>
+      <el-table :data="userConfigs" stripe>
+        <el-table-column prop="display_name" label="名称" />
+        <el-table-column prop="save_type" label="类型" width="100" />
+        <el-table-column prop="status" label="状态" width="100" />
+        <el-table-column prop="config_id" label="ID" min-width="260" />
+      </el-table>
+    </el-dialog>
 
     <el-dialog v-model="restoreDialog" title="选择性恢复" width="620px">
       <p v-if="restoreUser">恢复用户 {{ restoreUser.username }}。不勾选则恢复全部 PathConfig。</p>

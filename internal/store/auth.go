@@ -64,6 +64,18 @@ func (s *Store) ListUsers(ctx context.Context) ([]User, error) {
 	return users, rows.Err()
 }
 
+func (s *Store) UpdateUser(ctx context.Context, userID, username, role string) (User, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE users SET username=?, role=?, updated_at=? WHERE id=?`, username, role, now(), userID)
+	if err != nil {
+		return User{}, err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return User{}, ErrNotFound
+	}
+	return s.GetUserByID(ctx, userID)
+}
+
 func (s *Store) SetUserPassword(ctx context.Context, userID, passwordHash string) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE users SET password_hash=?, updated_at=? WHERE id=?`, passwordHash, now(), userID)
 	if err != nil {
