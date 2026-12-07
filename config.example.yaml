@@ -1,0 +1,29 @@
+server:
+  listen: "0.0.0.0:8787"
+  public_url: "http://127.0.0.1:8787"
+  admin_origin: "http://127.0.0.1:8787"
+  admin_dir: "./admin/dist"
+
+database:
+  driver: "sqlite"
+  dsn: "./data/savesync.db"
+
+storage:
+  data_dir: "./data"
+  cas_dir: "./data/cas"
+  max_upload_bytes: 1073741824
+
+auth:
+  token_bytes: 32
+  session_days: 7
+  secure_cookie: true
+  argon2_memory_kib: 65536
+  argon2_time: 3
+  argon2_parallelism: 2
+
+sync:
+  full_file_threshold: 1048576
+  memory_card_threshold: 262144
+  idempotency_days: 7
+  history_versions: 30
+  non_manual_interval_minutes: 15

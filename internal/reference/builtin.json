@@ -1,0 +1,128 @@
+[
+  {
+    "entry_id": "RetroArch",
+    "platform": "win",
+    "reference_path": "%APPDATA%\\RetroArch\\saves",
+    "hint_text": "RetroArch save directory; confirm the core and save naming scheme.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "RetroArch",
+    "platform": "linux",
+    "reference_path": "~/.config/retroarch/saves",
+    "hint_text": "RetroArch save directory; confirm the core and save naming scheme.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "RetroArch",
+    "platform": "android",
+    "reference_path": "SAF-selected RetroArch saves folder",
+    "hint_text": "Select the RetroArch saves directory through Android SAF.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "Dolphin",
+    "platform": "win",
+    "reference_path": "%USERPROFILE%\\Documents\\Dolphin Emulator\\GC",
+    "hint_text": "Dolphin GameCube memory-card directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "Dolphin",
+    "platform": "linux",
+    "reference_path": "~/.local/share/dolphin-emu/GC",
+    "hint_text": "Dolphin GameCube memory-card directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "Dolphin",
+    "platform": "android",
+    "reference_path": "SAF-selected Dolphin GC folder",
+    "hint_text": "Select the Dolphin GC directory through Android SAF.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "PCSX2",
+    "platform": "win",
+    "reference_path": "%USERPROFILE%\\Documents\\PCSX2\\memcards",
+    "hint_text": "PCSX2 memory-card directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "PCSX2",
+    "platform": "linux",
+    "reference_path": "~/.config/PCSX2/memcards",
+    "hint_text": "PCSX2 memory-card directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "PCSX2",
+    "platform": "android",
+    "reference_path": "SAF-selected PCSX2 memcards folder",
+    "hint_text": "Select the PCSX2 memcards directory through Android SAF.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "DuckStation",
+    "platform": "win",
+    "reference_path": "%USERPROFILE%\\Documents\\DuckStation\\memcards",
+    "hint_text": "DuckStation memory-card directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "DuckStation",
+    "platform": "linux",
+    "reference_path": "~/.local/share/duckstation/memcards",
+    "hint_text": "DuckStation memory-card directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "DuckStation",
+    "platform": "android",
+    "reference_path": "SAF-selected DuckStation memcards folder",
+    "hint_text": "Select the DuckStation memcards directory through Android SAF.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "PPSSPP",
+    "platform": "win",
+    "reference_path": "%USERPROFILE%\\Documents\\PPSSPP\\PSP\\SAVEDATA",
+    "hint_text": "PPSSPP save data directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "PPSSPP",
+    "platform": "linux",
+    "reference_path": "~/.config/ppsspp/PSP/SAVEDATA",
+    "hint_text": "PPSSPP save data directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "PPSSPP",
+    "platform": "android",
+    "reference_path": "SAF-selected PPSSPP SAVEDATA folder",
+    "hint_text": "Select the PPSSPP SAVEDATA directory through Android SAF.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "mGBA",
+    "platform": "win",
+    "reference_path": "%APPDATA%\\mGBA\\saves",
+    "hint_text": "mGBA battery-save directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "mGBA",
+    "platform": "linux",
+    "reference_path": "~/.local/share/mgba/saves",
+    "hint_text": "mGBA battery-save directory.",
+    "operation": "append"
+  },
+  {
+    "entry_id": "mGBA",
+    "platform": "android",
+    "reference_path": "SAF-selected mGBA saves folder",
+    "hint_text": "Select the mGBA saves directory through Android SAF.",
+    "operation": "append"
+  }
+]

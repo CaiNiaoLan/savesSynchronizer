@@ -1,0 +1,1013 @@
+openapi: 3.1.0
+info:
+  title: SaveSync API
+  version: 0.8.0
+  description: |
+    Self-hosted save synchronization protocol for the first delivery batch.
+    Client APIs use device bearer tokens. Administrator APIs use a separate
+    HttpOnly session cookie and never accept device tokens.
+servers:
+  - url: http://127.0.0.1:8787
+    description: Local server
+tags:
+  - name: system
+  - name: auth
+  - name: path-config
+  - name: reference
+  - name: sync
+  - name: admin
+paths:
+  /healthz:
+    get:
+      tags: [system]
+      summary: Health check
+      responses:
+        "200":
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /api/v1/info:
+    get:
+      tags: [system]
+      summary: Public server information
+      responses:
+        "200":
+          description: Server information
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerInfo"
+  /api/v1/admin/bootstrap:
+    post:
+      tags: [admin]
+      summary: Create the first administrator using the one-time token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BootstrapRequest"
+      responses:
+        "201":
+          description: Administrator created; token invalidated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/login:
+    post:
+      tags: [admin]
+      summary: Administrator login using a session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Session cookie set
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/logout:
+    post:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Delete administrator session
+      responses:
+        "204":
+          description: Logged out
+  /api/v1/admin/me:
+    get:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Current administrator
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+  /api/v1/admin/stats:
+    get:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Global server statistics
+      responses:
+        "200":
+          description: Counts
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/admin/users:
+    get:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: List users
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Create a user or administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                role:
+                  type: string
+                  enum: [user, admin]
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /api/v1/admin/users/{id}/archive:
+    post:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Archive a user for 30 days and revoke device tokens
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      responses:
+        "204":
+          description: Archived
+  /api/v1/admin/users/{id}/restore:
+    post:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Restore a whole user or selected PathConfigs
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                path_config_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "204":
+          description: Restored; device tokens remain revoked and devices re-authenticate with device_id + password
+        "404":
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/users/{id}/reset-password:
+    post:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Reset a user password and revoke all device tokens
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+      responses:
+        "204":
+          description: Password reset
+  /api/v1/admin/users/{id}/path-configs:
+    get:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: View a user's PathConfigs
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      responses:
+        "200":
+          description: PathConfigs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PathConfig"
+  /api/v1/admin/conflicts:
+    get:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: List conflicts for a user
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Conflicts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conflict"
+  /api/v1/admin/conflicts/{id}/resolve:
+    post:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Resolve a conflict
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution:
+                  type: string
+      responses:
+        "204":
+          description: Resolved
+  /api/v1/admin/reference-entries:
+    get:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: List all reference entries
+      responses:
+        "200":
+          description: Reference entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReferenceEntry"
+    post:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Create a reference entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReferenceEntry"
+      responses:
+        "200":
+          description: Saved entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferenceEntry"
+  /api/v1/admin/reference-entries/{id}:
+    put:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Update a reference entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReferenceEntry"
+      responses:
+        "200":
+          description: Saved entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferenceEntry"
+    delete:
+      tags: [admin]
+      security:
+        - AdminSession: []
+      summary: Delete a reference entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+  /api/v1/auth/device-login:
+    post:
+      tags: [auth]
+      summary: Login or re-authenticate a device; old tokens are revoked
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Device token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceLoginResponse"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/password:
+    post:
+      tags: [auth]
+      security:
+        - DeviceBearer: []
+      summary: Change the current user's password; all device tokens are revoked
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [old_password, new_password]
+              properties:
+                old_password:
+                  type: string
+                new_password:
+                  type: string
+      responses:
+        "204":
+          description: Password changed
+  /api/v1/sync/parameters:
+    get:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Fetch server-negotiated thresholds and windows
+      responses:
+        "200":
+          description: Sync parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncParameters"
+  /api/v1/path-configs:
+    get:
+      tags: [path-config]
+      security:
+        - DeviceBearer: []
+      summary: List active PathConfigs for the current user and device
+      responses:
+        "200":
+          description: PathConfigs with device override applied
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PathConfig"
+  /api/v1/path-configs/{id}:
+    put:
+      tags: [path-config]
+      security:
+        - DeviceBearer: []
+      summary: Create or update a PathConfig using last-write-wins
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PathConfigInput"
+      responses:
+        "200":
+          description: Saved PathConfig
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PathConfig"
+    delete:
+      tags: [path-config]
+      security:
+        - DeviceBearer: []
+      summary: Archive a PathConfig
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Archived
+  /api/v1/path-configs/{id}/override:
+    put:
+      tags: [path-config]
+      security:
+        - DeviceBearer: []
+      summary: Set this device's path override
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path:
+                  type: string
+      responses:
+        "204":
+          description: Saved
+  /api/v1/reference-entries:
+    get:
+      tags: [reference]
+      security:
+        - DeviceBearer: []
+      summary: Fetch server reference entries for display-only merging
+      parameters:
+        - name: platform
+          in: query
+          schema:
+            type: string
+            enum: [win, linux, android]
+      responses:
+        "200":
+          description: Reference entries and merge metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    type: string
+                  content_hash:
+                    type: string
+                  entries:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReferenceEntry"
+  /api/v1/content/{path_config_id}/{save_type}/{hash}:
+    put:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Upload one complete content object, scoped by user + PathConfig + save_type
+      parameters:
+        - $ref: "#/components/parameters/PathConfigID"
+        - $ref: "#/components/parameters/SaveType"
+        - $ref: "#/components/parameters/ContentHash"
+        - name: X-Operation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Content stored and SHA-256 verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hash:
+                    type: string
+                  size:
+                    type: integer
+                  path_config_id:
+                    type: string
+                  save_type:
+                    type: string
+        "409":
+          $ref: "#/components/responses/Error"
+    get:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Download a content object; clients must write it atomically
+      parameters:
+        - $ref: "#/components/parameters/PathConfigID"
+        - $ref: "#/components/parameters/SaveType"
+        - $ref: "#/components/parameters/ContentHash"
+      responses:
+        "200":
+          description: Raw ciphertext-free content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /api/v1/versions:
+    post:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Commit a SaveVersion and check the last synchronization baseline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommitVersionRequest"
+      responses:
+        "201":
+          description: Version committed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaveVersion"
+        "409":
+          description: Baseline conflict; conflict metadata returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  conflict:
+                    $ref: "#/components/schemas/Conflict"
+    get:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: List versions
+      parameters:
+        - name: path_config_id
+          in: query
+          schema:
+            type: string
+        - name: save_type
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SaveVersion"
+  /api/v1/versions/{id}:
+    get:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Get version metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaveVersion"
+  /api/v1/versions/{id}/milestone:
+    post:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Mark or unmark a version as a milestone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                milestone:
+                  type: boolean
+      responses:
+        "204":
+          description: Updated
+  /api/v1/versions/{id}/delete:
+    post:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Delete a version
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+  /api/v1/conflicts:
+    get:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: List this user's conflicts
+      responses:
+        "200":
+          description: Conflicts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conflict"
+  /api/v1/conflicts/{id}/resolve:
+    post:
+      tags: [sync]
+      security:
+        - DeviceBearer: []
+      summary: Resolve a conflict
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution:
+                  type: string
+      responses:
+        "204":
+          description: Resolved
+components:
+  securitySchemes:
+    DeviceBearer:
+      type: http
+      scheme: bearer
+      description: Device token; server stores only SHA-256(token)
+    AdminSession:
+      type: apiKey
+      in: cookie
+      name: savesync_admin
+  parameters:
+    UserID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    PathConfigID:
+      name: path_config_id
+      in: path
+      required: true
+      schema:
+        type: string
+    SaveType:
+      name: save_type
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [battery, state, config]
+    ContentHash:
+      name: hash
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-f0-9]{64}$"
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+    ServerInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+        protocol:
+          type: string
+        registration_enabled:
+          type: boolean
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        role:
+          type: string
+          enum: [admin, user]
+        status:
+          type: string
+          enum: [active, archived]
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        archived_at:
+          type: string
+    BootstrapRequest:
+      type: object
+      required: [token, username, password]
+      properties:
+        token:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+    LoginRequest:
+      type: object
+      required: [username, password, device_id]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        device_id:
+          type: string
+        device_name:
+          type: string
+    DeviceLoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        expires_at:
+          type: string
+        device:
+          $ref: "#/components/schemas/Device"
+        user:
+          $ref: "#/components/schemas/User"
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
+        last_seen_at:
+          type: string
+    SyncParameters:
+      type: object
+      properties:
+        full_file_threshold:
+          type: integer
+        memory_card_threshold:
+          type: integer
+        idempotency_days:
+          type: integer
+        history_versions:
+          type: integer
+        non_manual_interval_minutes:
+          type: integer
+    PathConfigInput:
+      type: object
+      required: [display_name, save_type, runtime_lineage, path]
+      properties:
+        display_name:
+          type: string
+        save_type:
+          type: string
+          enum: [battery, state, config]
+        sync_enabled:
+          type: boolean
+          description: Defaults to true for battery and false for state/config
+        allow_cross_core:
+          type: boolean
+        runtime_lineage:
+          type: string
+        path:
+          type: string
+        device_scope:
+          type: string
+    PathConfig:
+      type: object
+      properties:
+        config_id:
+          type: string
+        display_name:
+          type: string
+        save_type:
+          type: string
+        sync_enabled:
+          type: boolean
+        allow_cross_core:
+          type: boolean
+        runtime_lineage:
+          type: string
+        path:
+          type: string
+        device_scope:
+          type: string
+        source_device_id:
+          type: string
+        status:
+          type: string
+        updated_at:
+          type: string
+        override_path:
+          type: string
+    ReferenceEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        entry_id:
+          type: string
+        platform:
+          type: string
+          enum: [win, linux, android]
+        reference_path:
+          type: string
+        hint_text:
+          type: string
+        operation:
+          type: string
+          enum: [append, override]
+        enabled:
+          type: boolean
+        updated_at:
+          type: string
+    CommitVersionRequest:
+      type: object
+      required: [path_config_id, save_type, content_hash]
+      properties:
+        path_config_id:
+          type: string
+        save_type:
+          type: string
+          enum: [battery, state, config]
+        content_hash:
+          type: string
+        expected_baseline_hash:
+          type: string
+        runtime_lineage:
+          type: string
+    SaveVersion:
+      type: object
+      properties:
+        id:
+          type: string
+        path_config_id:
+          type: string
+        save_type:
+          type: string
+        content_hash:
+          type: string
+        size:
+          type: integer
+        runtime_lineage:
+          type: string
+        source_device_id:
+          type: string
+        milestone:
+          type: boolean
+        created_at:
+          type: string
+    Conflict:
+      type: object
+      properties:
+        id:
+          type: string
+        path_config_id:
+          type: string
+        save_type:
+          type: string
+        local_hash:
+          type: string
+        remote_hash:
+          type: string
+        source_device_id:
+          type: string
+        created_at:
+          type: string
+        resolved_at:
+          type: string
+        resolution:
+          type: string
